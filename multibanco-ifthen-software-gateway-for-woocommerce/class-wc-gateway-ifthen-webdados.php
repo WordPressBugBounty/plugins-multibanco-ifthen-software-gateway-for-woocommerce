@@ -513,9 +513,7 @@ if ( ! class_exists( 'WC_Gateway_IfThen_Webdados' ) ) {
 						<?php echo esc_html( $title ); ?>
 						<small>v.<?php echo esc_html( $this->version ); ?></small>
 						<?php
-						if ( function_exists( 'wc_back_link' ) ) {
-							wc_back_link( __( 'Return to payments', 'woocommerce' ), admin_url( 'admin.php?page=wc-settings&tab=checkout' ) ); //phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
-						}
+						wc_back_link( __( 'Return to payments', 'woocommerce' ), admin_url( 'admin.php?page=wc-settings&tab=checkout' ) ); //phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
 						?>
 					</h2>
 					<?php echo wp_kses_post( wpautop( $this->get_method_description() ) ); ?>
@@ -899,7 +897,7 @@ if ( ! class_exists( 'WC_Gateway_IfThen_Webdados' ) ) {
 					</th>
 				</tr>
 				<tr>
-					<td><?php esc_html_e( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
+					<td><?php esc_html_e( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 					<td class="mb_value"><?php echo wc_price( $gateway_order_details['val'], array( 'currency' => 'EUR' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
 				</tr>
 				<tr>

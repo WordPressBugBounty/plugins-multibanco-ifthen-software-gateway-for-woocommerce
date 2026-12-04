@@ -1,10 +1,10 @@
 === Multibanco, MB WAY, Credit card, Apple Pay, Google Pay, Payshop, and PIX (ifthenpay) for WooCommerce ===
 Contributors: nakedcatplugins, webdados, ifthenpay
 Tags: ifthenpay, ecommerce, portugal, atm, homebanking
-Requires at least: 6.4
-Tested up to: 7.1
-Requires PHP: 7.4
-Stable tag: 12.2.1
+Requires at least: 6.7
+Tested up to: 7.2
+Requires PHP: 8.0
+Stable tag: 12.3.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -57,29 +57,32 @@ This is the official [ifthenpay](https://ifthenpay.com) plugin, and a contract w
 
 Get the [PRO add-on](https://nakedcatplugins.com/product/multibanco-mbway-credit-card-payshop-ifthenpay-woocommerce-pro-add-on/) and unlock extra features:
 
-* For logged-in returning customers, automatically pre-select whichever of our payment methods they used on their last order at checkout, instead of the default gateway order;
-* Recover unpaid MB WAY orders (optionally, even if already automatically cancelled by WooCommerce) by converting them to Multibanco and notifying the customer via email;
-* Recover unpaid Credit card orders (optionally, even if already automatically cancelled by WooCommerce) by emailing the customer a new payment link;
-* Set MB WAY, Credit card, and ifthenpay Gateway orders as “On hold” instead of “Pending payment” right after checkout;
-* Automatic cancellation of orders when Multibanco, Payshop, or MB WAY references expire;
-* Countdown timer on the “Thank you” page for MB WAY payments;
-* Save the MB WAY mobile number to the user profile for future purchases;
-* Trigger Multibanco and MB WAY payments when creating orders via the REST API;
-* Store and show the ifthenpay fee and payout (net total) on each order;
-* Show a customizable row of ifthenpay payment method icons anywhere on your site with the “ifthenpay Payment Logos” block or shortcode;
-* Set a payment entity for Multibanco, MB WAY, Credit card, and Payshop at the product category level, so that you can receive payment in different accounts based on the order products (replaces previously available specific extension);
-	* Simplified marketplace;
-	* Lock the cart so you can only have products from a single account in the same order;
-* Remove “ifthenpay Gateway” from the payment method title on the frontend for Apple Pay, Google Pay, and PIX;
-* Show an icon for each active ifthenpay Gateway payment method (Apple Pay, Google Pay, PIX) instead of the generic ifthenpay Gateway icon;
-* Remove payment instructions from specific emails, for example, “order completed”, to avoid customer confusion when they are no longer necessary;
-* Change the default timeout for calls to the ifthenpay APIs if your website is experiencing communication difficulties;
-* Send the order number instead of the order ID to the ifthenpay APIs and backoffice, for shops using a plugin that changes order numbers;
-* Disable the MB WAY and ifthenpay Gateway payment status verification on the “Thank you” page, if you have performance issues;
-* Force the callback re-activation for all payment methods, for example, after activating the PRO add-on;
-* Hide notices of new available payment methods;
-* Hide notices of pending callback activation requests;
-* Hide sidebar in payment method settings screen;
+* **Never miss a payment:**
+	* Recover unpaid MB WAY orders (optionally, even if already automatically cancelled by WooCommerce) by converting them to Multibanco and notifying the customer via email;
+	* Recover unpaid Credit card and ifthenpay Gateway (Apple Pay, Google Pay, PIX) orders (optionally, even if already automatically cancelled by WooCommerce) by emailing the customer a new payment link;
+	* Remind customers who have not paid their Multibanco or Payshop reference yet, by email, a set number of hours after the order or before the reference expires;
+	* Check that ifthenpay can reach your shop to confirm payments, with a warning in the WordPress admin when a firewall or security check (such as Cloudflare’s “Verify you are human”) is blocking it, naming the likely cause and what to do;
+	* Automatic cancellation of orders when Multibanco, Payshop, or MB WAY references expire;
+* **Faster checkout:**
+	* For logged-in returning customers, automatically pre-select whichever of our payment methods they used on their last order at checkout, instead of the default gateway order;
+	* Save the MB WAY mobile number to the user profile for future purchases;
+	* Countdown timer on the “Thank you” page for MB WAY payments;
+	* Set MB WAY, Credit card, and ifthenpay Gateway orders as “On hold” instead of “Pending payment” right after checkout;
+* **Fees and accounts:**
+	* Set a payment entity for Multibanco, MB WAY, Credit card, and Payshop at the product category level, so that you can receive payment in different accounts based on the order products, as a simplified marketplace;
+	* Store the ifthenpay fee and payout (net total) of each order, and show them on the order edit screen;
+* **Clearer payment methods:**
+	* Show a customizable row of ifthenpay payment method icons anywhere on your site with the “ifthenpay Payment Logos” block or shortcode;
+	* Show an icon for each active ifthenpay Gateway payment method (Apple Pay, Google Pay, PIX) instead of the generic ifthenpay Gateway icon;
+	* Remove “ifthenpay Gateway” from the payment method title on the frontend for Apple Pay, Google Pay, and PIX;
+	* Remove payment instructions from specific emails, for example, “order completed”, to avoid customer confusion when they are no longer necessary;
+* **Integrations and fine-tuning:**
+	* Trigger Multibanco and MB WAY payments when creating orders via the REST API;
+	* Send the order number instead of the order ID to the ifthenpay APIs and backoffice, for shops using a plugin that changes order numbers;
+	* Change the default timeout for calls to the ifthenpay APIs if your website is experiencing communication difficulties;
+	* Disable the MB WAY and ifthenpay Gateway payment status verification on the “Thank you” page, if you have performance issues;
+	* Force the callback re-activation for all payment methods, for example, after activating the PRO add-on;
+	* Hide notices of new available payment methods and of pending callback activation requests, and the sidebar in the payment method settings screen;
 * More features coming soon;
 * By purchasing the PRO add-on, you get the following:
 	* All the features described above;
@@ -220,9 +223,9 @@ Be advised the Multibanco or Payshop reference will still be active and can be p
 
 = [Advanced] Can I prevent the plugin from adding the payment instructions and/or the payment received message to emails? =
 
-You can use the `multibanco_ifthen_email_instructions_pending_send` and/or `mbway_ifthen_email_instructions_pending_send` filter: return false and the payment instructions won’t be included in the “new order” email. We do not recommend doing it, though.
+You can use the `multibanco_ifthen_email_instructions_pending_send`, `mbway_ifthen_email_instructions_pending_send`, and/or `payshop_ifthen_email_instructions_pending_send` filter: return false and the payment instructions won’t be included in the “new order” email. We do not recommend doing it, though.
 For Credit card and the ifthenpay Gateway, use the `creditcard_ifthen_email_instructions_pending_send` and/or `gateway_ifthen_email_instructions_pending_send` filter: return false and the link to pay the order won’t be included in the emails of unpaid orders.
-You can use the `multibanco_ifthen_email_instructions_payment_received_send` and/or `mbway_ifthen_email_instructions_payment_received_send` filter: return false and the payment received message won’t be included in the “Processing” or “Completed” email.
+You can use the `multibanco_ifthen_email_instructions_payment_received_send`, `mbway_ifthen_email_instructions_payment_received_send`, `payshop_ifthen_email_instructions_payment_received_send`, `creditcard_ifthen_email_instructions_payment_received_send`, and/or `gateway_ifthen_email_instructions_payment_received_send` filter: return false and the payment received message won’t be included in the “Processing” or “Completed” email.
 
 = ifthenpay says my callback URL is returning a 404 error. Is there a solution? =
 
@@ -262,6 +265,17 @@ You can report any security bugs found in the source code of this plugin through
 Sure. Go to [GlotPress](https://translate.wordpress.org/projects/wp-plugins/multibanco-ifthen-software-gateway-for-woocommerce) and help us out.
 
 == Changelog ==
+
+= 12.3.0 - 2026-12-03 =
+* [NEW] Credit card: a payment received for an order that was already paid (with another card attempt or another payment method), cancelled, or failed now adds a note to the order saying the customer must be refunded, and is sent to the debug email if one is set
+* [NEW] When the same customer pays two orders with the same total a few minutes apart, both orders get a note about a possible duplicate payment, so you can check whether a refund is needed
+* [TWEAK] Multibanco, MB WAY, Payshop and ifthenpay Gateway: the payment details on the thank you page and in the emails now say “Amount” instead of “Value”
+* [TWEAK] The notice about upcoming requirements now says that new versions released from June 1, 2027, will need WordPress 6.9 and WooCommerce 10.6, and is shown only to users who can update plugins
+* [TWEAK] When WooCommerce is too old, the notice now says which version the site runs and that the payment methods are not available at checkout until WooCommerce is updated
+* [FIX] With WC - APG SMS Notifications, text messages keep their line breaks: only the Multibanco and Payshop placeholders are replaced
+* [FIX] The settings page opens by itself only when you activate the plugin alone in the WordPress admin. Activating it with WP-CLI no longer cancels the next WP-CLI plugin command
+* [DEV] Requires WordPress 6.7, WooCommerce 9.6 and PHP 8.0
+* [DEV] Tested up to WordPress 7.2-RC3-65782 and WooCommerce 11.3.1
 
 = 12.2.1 - 2026-11-24 =
 * [FIX] Credit card and ifthenpay Gateway (Apple Pay, Google Pay and PIX): the emails sent to the customer about an unpaid order, like “Order on-hold” and “Order failed”, now have a link to pay the order

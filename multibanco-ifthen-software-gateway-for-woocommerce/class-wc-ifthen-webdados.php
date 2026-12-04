@@ -316,6 +316,7 @@ final class WC_IfthenPay_Webdados {
 		add_action( 'woocommerce_cancel_unpaid_orders', array( $this, 'multibanco_woocommerce_cancel_unpaid_orders' ), 99 );
 		add_filter( 'apg_sms_message', array( $this, 'multibanco_apg_sms_message' ), 10, 2 );
 		add_filter( 'apg_sms_message', array( $this, 'payshop_apg_sms_message' ), 10, 2 );
+		add_action( 'woocommerce_payment_complete', array( $this, 'flag_possible_duplicate_payment' ), 20 );
 		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'multibanco_wcs_filter_data' ) );
 		add_filter( 'wc_subscriptions_resubscribe_order_data', array( $this, 'multibanco_wcs_filter_data' ) );
 		if ( ! class_exists( 'WC_Subscriptions_Data_Copier' ) ) { // WooCommerce Subscriptions below 4.7
@@ -508,48 +509,46 @@ final class WC_IfthenPay_Webdados {
 	 * Add our payment methods to WooCommerce Blocks Checkout
 	 */
 	public function woocommerce_add_payment_gateways_woocommerce_blocks() {
-		if ( WC_IfthenPay_Webdados()->wc_blocks_active ) {
-			// Multibanco
-			require_once 'woocommerce-blocks/MultibancoIfthenPay.php';
-			add_action(
-				'woocommerce_blocks_payment_method_type_registration',
-				function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
-					$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\MultibancoIfthenPay() );
-				}
-			);
-			// MB WAY
-			require_once 'woocommerce-blocks/MBWayIfthenPay.php';
-			add_action(
-				'woocommerce_blocks_payment_method_type_registration',
-				function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
-					$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\MBWayIfthenPay() );
-				}
-			);
-			// Credit card
-			require_once 'woocommerce-blocks/CreditCardIfthenPay.php';
-			add_action(
-				'woocommerce_blocks_payment_method_type_registration',
-				function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
-					$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\CreditCardIfthenPay() );
-				}
-			);
-			// Payshop
-			require_once 'woocommerce-blocks/PayshopIfthenPay.php';
-			add_action(
-				'woocommerce_blocks_payment_method_type_registration',
-				function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
-					$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\PayshopIfthenPay() );
-				}
-			);
-			// ifthenpay Gateway
-			require_once 'woocommerce-blocks/GatewayIfthenPay.php';
-			add_action(
-				'woocommerce_blocks_payment_method_type_registration',
-				function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
-					$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\GatewayIfthenPay() );
-				}
-			);
-		}
+		// Multibanco
+		require_once 'woocommerce-blocks/MultibancoIfthenPay.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\MultibancoIfthenPay() );
+			}
+		);
+		// MB WAY
+		require_once 'woocommerce-blocks/MBWayIfthenPay.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\MBWayIfthenPay() );
+			}
+		);
+		// Credit card
+		require_once 'woocommerce-blocks/CreditCardIfthenPay.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\CreditCardIfthenPay() );
+			}
+		);
+		// Payshop
+		require_once 'woocommerce-blocks/PayshopIfthenPay.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\PayshopIfthenPay() );
+			}
+		);
+		// ifthenpay Gateway
+		require_once 'woocommerce-blocks/GatewayIfthenPay.php';
+		add_action(
+			'woocommerce_blocks_payment_method_type_registration',
+			function ( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry ) {
+				$payment_method_registry->register( new \Automattic\WooCommerce\Blocks\Payments\Integrations\GatewayIfthenPay() );
+			}
+		);
 	}
 
 	/**
@@ -991,7 +990,7 @@ final class WC_IfthenPay_Webdados {
 					echo '<p><img src="' . esc_url( $this->multibanco_banner ) . '" style="display: block; margin: auto; max-width: auto; max-height: 24px;" alt="Multibanco" title="Multibanco"/></p>';
 					echo '<p>' . esc_html__( 'Entity', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mb_details['ent'] ) ) . '<br/>';
 					echo esc_html__( 'Reference', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( $this->format_multibanco_ref( $order_mb_details['ref'] ) ) . '<br/>';
-					echo esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $this->order_needs_payment( $order ) ) {
 						if ( trim( $order_mb_details['exp'] ) !== '' ) {
 							echo '<p>' . esc_html__( 'Expiration', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wp_kses_post( $this->multibanco_format_expiration( $order_mb_details['exp'], $order->get_id() ) ) . '</p>';
@@ -1095,7 +1094,7 @@ final class WC_IfthenPay_Webdados {
 					echo '<p>' . esc_html__( 'MB WAY Key', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mbway_details['mbwaykey'] ) ) . '<br/>';
 					echo esc_html__( 'Request ID', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mbway_details['id_pedido'] ) ) . '<br/>';
 					echo esc_html__( 'Phone', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order->get_meta( '_' . $this->mbway_id . '_phone' ) ) ) . '<br/>';
-					echo esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mbway_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mbway_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $this->order_needs_payment( $order ) ) {
 						if ( trim( $order_mbway_details['exp'] ) !== '' ) {
 							echo '<p>' . esc_html__( 'Expiration', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wp_kses_post( $this->mbway_format_expiration( $order_mbway_details['exp'], $order->get_id() ) ) . '</p>';
@@ -1200,7 +1199,7 @@ final class WC_IfthenPay_Webdados {
 				if ( ! empty( $order_mb_details ) ) {
 					echo '<p><img src="' . esc_url( $this->payshop_banner ) . '" style="display: block; margin: auto; max-width: auto; max-height: 24px;" alt="Payshop" title="Payshop"/></p>';
 					echo '<p>' . esc_html__( 'Reference', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( $this->format_payshop_ref( $order_mb_details['ref'] ) ) . '<br/>';
-					echo esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $this->order_needs_payment( $order ) ) {
 						if ( trim( $order_mb_details['exp'] ) !== '' ) {
 							echo '<p>' . esc_html__( 'Expiration', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wp_kses_post( $this->payshop_format_expiration( $order_mb_details['exp'], $order->get_id() ) ) . '</p>';
@@ -1266,7 +1265,7 @@ final class WC_IfthenPay_Webdados {
 					echo '<p><img src="' . esc_url( $this->creditcard_banner ) . '" style="display: block; margin: auto; max-width: auto; max-height: 24px;" alt="Credit or debit card" title="Credit or debit card"/></p>';
 					echo '<p>' . esc_html__( 'Credit card Key', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mb_details['creditcardkey'] ) ) . '<br/>';
 					echo esc_html__( 'Request ID', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mb_details['request_id'] ) ) . '<br/>';
-					echo esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $this->order_needs_payment( $order ) ) {
 						$show_debug = true;
 						if ( $this->wc_deposits_active && $order->get_status() === 'partially-paid' ) {
@@ -1350,7 +1349,7 @@ final class WC_IfthenPay_Webdados {
 					}if ( trim( $order_mb_details['request_id'] ) !== '' ) {
 						echo esc_html__( 'Request ID', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . esc_html( trim( $order_mb_details['request_id'] ) ) . '<br/>';
 					}
-					echo esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . ': ' . wc_price( $order_mb_details['val'], array( 'currency' => $order->get_currency() ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $this->order_needs_payment( $order ) ) {
 						$show_debug = true;
 						if ( $this->wc_deposits_active && $order->get_status() === 'partially-paid' ) {
@@ -1656,6 +1655,8 @@ final class WC_IfthenPay_Webdados {
 		$order = wc_get_order( $order_id );
 		$order->update_meta_data( '_' . $this->creditcard_id . '_creditcardkey', $order_creditcard_details['creditcardkey'] );
 		$order->update_meta_data( '_' . $this->creditcard_id . '_request_id', $order_creditcard_details['request_id'] );
+		// Every payment attempt of the order, so that a late approval of an earlier one is still matched
+		$order->add_meta_data( '_' . $this->creditcard_id . '_request_ids', $order_creditcard_details['request_id'], false );
 		$order->update_meta_data( '_' . $this->creditcard_id . '_id', $order_creditcard_details['id'] );
 		$order->update_meta_data( '_' . $this->creditcard_id . '_val', $order_creditcard_details['val'] );
 		$order->update_meta_data( '_' . $this->creditcard_id . '_payment_url', $order_creditcard_details['payment_url'] );
@@ -2583,6 +2584,7 @@ final class WC_IfthenPay_Webdados {
 					case '_' . $this->payshop_id . '_id':
 					case '_' . $this->creditcard_id . '_id':
 					case '_' . $this->creditcard_id . '_request_id':
+					case '_' . $this->creditcard_id . '_request_ids':
 					case '_' . $this->creditcard_id . '_wd_secret':
 					case '_' . $this->gateway_ifthen_id . '_id':
 					case '_' . $this->gateway_ifthen_id . '_request_id':
@@ -2801,7 +2803,7 @@ final class WC_IfthenPay_Webdados {
 						. esc_html__( 'Ref.', 'multibanco-ifthen-software-gateway-for-woocommerce' )
 						. ' ' . $this->format_multibanco_ref( $ref['ref'] )
 						. ' '
-						. esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' )
+						. esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' )
 						. ' '
 						. $ref['val'];
 					// Filters in case the website owner wants to customize the message
@@ -2822,8 +2824,11 @@ final class WC_IfthenPay_Webdados {
 	 * @param integer $order_id The order ID.
 	 */
 	public function multibanco_apg_sms_message( $message, $order_id ) {
-		$replace = $this->multibanco_sms_instructions( $message, $order_id ); // Get instructions
-		return trim( preg_replace( '/\s+/', ' ', str_replace( '%multibanco_ifthen%', $replace, $message ) ) ); // Return message with %multibanco_ifthen% replaced by the instructions
+		// Only our placeholder is replaced: the rest of the message, including its line breaks, is left as it is
+		if ( strpos( (string) $message, '%multibanco_ifthen%' ) === false ) {
+			return $message;
+		}
+		return trim( str_replace( '%multibanco_ifthen%', $this->multibanco_sms_instructions( $message, $order_id ), $message ) );
 	}
 
 	/**
@@ -2845,7 +2850,7 @@ final class WC_IfthenPay_Webdados {
 						. esc_html__( 'Ref.', 'multibanco-ifthen-software-gateway-for-woocommerce' )
 						. ' ' . $this->format_payshop_ref( $ref['ref'] )
 						. ' '
-						. esc_html__( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' )
+						. esc_html__( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' )
 						. ' '
 						. $ref['val'];
 					if ( isset( $ref['exp'] ) && trim( $ref['exp'] ) !== '' ) {
@@ -2869,8 +2874,11 @@ final class WC_IfthenPay_Webdados {
 	 * @param integer $order_id The order ID.
 	 */
 	public function payshop_apg_sms_message( $message, $order_id ) {
-		$replace = $this->payshop_sms_instructions( $message, $order_id ); // Get instructions
-		return trim( preg_replace( '/\s+/', ' ', str_replace( '%payshop_ifthen%', $replace, $message ) ) ); // Return message with %multibanco_ifthen% replaced by the instructions
+		// Only our placeholder is replaced: the rest of the message, including its line breaks, is left as it is
+		if ( strpos( (string) $message, '%payshop_ifthen%' ) === false ) {
+			return $message;
+		}
+		return trim( str_replace( '%payshop_ifthen%', $this->payshop_sms_instructions( $message, $order_id ), $message ) );
 	}
 
 	/**
@@ -3603,7 +3611,7 @@ final class WC_IfthenPay_Webdados {
 				</td>
 			</tr>
 			<tr>
-				<td style="border-top: 1px solid #1465AA; color: #000000;"><?php esc_html_e( 'Value', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
+				<td style="border-top: 1px solid #1465AA; color: #000000;"><?php esc_html_e( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 				<td style="border-top: 1px solid #1465AA; color: #000000; white-space: nowrap; text-align: right;"><?php echo wp_kses_post( wc_price( $this->get_order_total_to_pay( $order ), array( 'currency' => $order->get_currency() ) ) ); ?></td>
 			</tr>
 			<tr>
@@ -3804,6 +3812,70 @@ final class WC_IfthenPay_Webdados {
 			add_action( 'parse_query', array( PLL(), 'parse_query' ), 6 );
 		}
 		return $orders;
+	}
+
+	/**
+	 * Possible duplicate payment across two orders
+	 *
+	 * When a customer does not come back from the payment page, checks out again and pays the new order, the first payment
+	 * can still go through. Each order then looks normal on its own. When an order is paid with one of our payment methods,
+	 * look for another order of the same customer, with the same total, paid a few minutes before, and add a note to both.
+	 * It never changes or blocks anything: a customer can really buy the same thing twice.
+	 *
+	 * @param integer $order_id The order just paid.
+	 */
+	public function flag_possible_duplicate_payment( $order_id ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order || ! in_array( $order->get_payment_method(), array( $this->multibanco_id, $this->mbway_id, $this->payshop_id, $this->creditcard_id, $this->gateway_ifthen_id ), true ) ) {
+			return;
+		}
+		$minutes = (int) apply_filters( 'ifthen_possible_duplicate_payment_minutes', 15, $order );
+		$total   = (float) $order->get_total();
+		if ( $minutes <= 0 || $total <= 0 ) {
+			return;
+		}
+		$args = array(
+			'type'      => 'shop_order',
+			'status'    => apply_filters( 'ifthen_possible_duplicate_payment_paid_statuses', array( 'processing', 'completed' ) ),
+			'limit'     => 10,
+			'exclude'   => array( $order->get_id() ),
+			'date_paid' => '>=' . ( time() - $minutes * MINUTE_IN_SECONDS ),
+		);
+		if ( $order->get_customer_id() > 0 ) {
+			$args['customer_id'] = $order->get_customer_id();
+		} elseif ( '' !== trim( (string) $order->get_billing_email() ) ) {
+			$args['billing_email'] = $order->get_billing_email();
+		} else {
+			return;
+		}
+		foreach ( $this->wc_get_orders( $args, $order->get_payment_method() ) as $other ) {
+			if ( number_format( (float) $other->get_total(), 2, '.', '' ) !== number_format( $total, 2, '.', '' ) || $other->get_currency() !== $order->get_currency() ) {
+				continue;
+			}
+			$checked = array_map( 'intval', wp_list_pluck( $order->get_meta( '_ifthen_possible_duplicate_of', false ), 'value' ) );
+			if ( in_array( $other->get_id(), $checked, true ) ) {
+				continue;
+			}
+			foreach ( array( array( $order, $other ), array( $other, $order ) ) as $pair ) {
+				$pair[0]->add_meta_data( '_ifthen_possible_duplicate_of', $pair[1]->get_id(), false );
+				$pair[0]->save();
+				$pair[0]->add_order_note(
+					sprintf(
+						/* translators: %s: the other order number */
+						__( 'Possible duplicate payment: order #%s, from the same customer and with the same total, was also paid a few minutes apart. Check whether the customer must be refunded.', 'multibanco-ifthen-software-gateway-for-woocommerce' ),
+						$pair[1]->get_order_number()
+					)
+				);
+			}
+			// The debug email of the payment method that paid this order, if set
+			$gateways = WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+			$message  = 'Possible duplicate payment: orders ' . $other->get_order_number() . ' and ' . $order->get_order_number() . ', same customer and total, paid a few minutes apart';
+			if ( isset( $gateways[ $order->get_payment_method() ] ) && method_exists( $gateways[ $order->get_payment_method() ], 'debug_log' ) ) {
+				$gateways[ $order->get_payment_method() ]->debug_log( '-- ' . $message, 'warning', true, $message );
+			} else {
+				$this->debug_log( $order->get_payment_method(), '-- ' . $message, 'warning' );
+			}
+		}
 	}
 
 	/**
@@ -4113,103 +4185,104 @@ final class WC_IfthenPay_Webdados {
 	}
 
 	/**
-	 * Admin notices to warn about old technology
+	 * The next requirements: what new versions of this plugin will need, and from when
+	 *
+	 * @return array
+	 */
+	public function next_requirements() {
+		return array(
+			'wordpress'   => '6.9',
+			'woocommerce' => '10.6',
+			'date'        => '2027-06-01',
+		);
+	}
+
+	/**
+	 * What the next requirements need that this site does not have
+	 *
+	 * @param array $site WordPress and WooCommerce versions of the site, read from the site when empty.
+	 * @return array Component => [ needed version, site version ].
+	 */
+	public function upcoming_requirements( $site = array() ) {
+		$site     = wp_parse_args(
+			$site,
+			array(
+				'wordpress'   => get_bloginfo( 'version' ),
+				'woocommerce' => defined( 'WC_VERSION' ) ? WC_VERSION : '',
+			)
+		);
+		$next     = $this->next_requirements();
+		$upcoming = array();
+		foreach ( array( 'wordpress', 'woocommerce' ) as $component ) {
+			if ( '' !== (string) $site[ $component ] && version_compare( $site[ $component ], $next[ $component ], '<' ) ) {
+				$upcoming[ $component ] = array( $next[ $component ], (string) $site[ $component ] );
+			}
+		}
+		return $upcoming;
+	}
+
+	/**
+	 * The upcoming requirements sentence, or '' when the site already meets them
+	 *
+	 * @param array $site WordPress and WooCommerce versions of the site, read from the site when empty.
+	 * @return string Plain text.
+	 */
+	public function upcoming_requirements_text( $site = array() ) {
+		$upcoming = $this->upcoming_requirements( $site );
+		if ( empty( $upcoming ) ) {
+			return '';
+		}
+		$names  = array(
+			'wordpress'   => 'WordPress',
+			'woocommerce' => 'WooCommerce',
+		);
+		$needed = array();
+		$runs   = array();
+		foreach ( $upcoming as $component => $versions ) {
+			$needed[] = $names[ $component ] . ' ' . $versions[0];
+			$runs[]   = $names[ $component ] . ' ' . $versions[1];
+		}
+		$next = $this->next_requirements();
+		return sprintf(
+			/* translators: 1: date, 2: required versions, e.g. "WordPress 6.9 and WooCommerce 10.6", 3: the site's versions */
+			__( 'From %1$s, new versions of this plugin will need %2$s. This site runs %3$s. The installed version keeps working, but update before that date to keep getting new versions.', 'multibanco-ifthen-software-gateway-for-woocommerce' ),
+			date_i18n( get_option( 'date_format' ), strtotime( $next['date'] . ' 12:00:00' ) ),
+			wp_sprintf( '%l', $needed ),
+			wp_sprintf( '%l', $runs )
+		);
+	}
+
+	/**
+	 * Admin notice about the next requirements, to users who can update plugins, on the screens they use every day
 	 */
 	public function admin_notices() {
+		if ( ! apply_filters( 'ifthen_show_old_techonology_notice', true ) || ! current_user_can( 'update_plugins' ) ) {
+			return;
+		}
 		$screen    = get_current_screen();
 		$screen_id = $screen ? $screen->id : '';
 		$page      = isset( $_GET['page'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( apply_filters( 'ifthen_show_old_techonology_notice', true ) ) {
-			if (
-				(
-					( ! empty( $page ) ) && in_array(
-						$page,
-						array(
-							'wc-settings',
-							'wc-status',
-							'wc-admin',
-							'wc-reports',
-							'wc-addons',
-						),
-						true
-					)
-				)
-				||
-				in_array(
-					$screen_id,
-					array(
-						'dashboard',
-						'plugins',
-						'edit-shop_order',
-						'edit-product',
-						'woocommerce_page_wc-orders',
-					),
-					true
-				)
-			) {
-				$notices = array();
-				// WordPress below 6.7
-				if ( version_compare( get_bloginfo( 'version' ), '6.7', '<' ) ) {
-					$notices[] = sprintf(
-						/* translators: %1$s: required software name and version, %2$s: current version */
-						esc_html__( '%1$s - Your version: %2$s', 'multibanco-ifthen-software-gateway-for-woocommerce' ),
-						'<strong>WordPress 6.7</strong>',
-						sprintf(
-							'<strong style="color:red;">%s</strong>',
-							get_bloginfo( 'version' )
-						)
-					);
-				}
-				// WooCommerce below 9.6
-				if ( version_compare( WC_VERSION, '9.6', '<' ) ) {
-					$notices[] = sprintf(
-						/* translators: %1$s: required software name and version, %2$s: current version */
-						esc_html__( '%1$s - Your version: %2$s', 'multibanco-ifthen-software-gateway-for-woocommerce' ),
-						'<strong>WooCommerce 9.6</strong>',
-						sprintf(
-							'<strong style="color:red;">%s</strong>',
-							WC_VERSION
-						)
-					)
-					.
-					' - <strong>' . esc_html__( 'Support for WooCommerce &lt; 9.6 will end soon!', 'multibanco-ifthen-software-gateway-for-woocommerce' ) . '</strong>';
-				}
-				// PHP below 8.0
-				if ( version_compare( phpversion(), '8.0', '<' ) ) {
-					$notices[] = sprintf(
-						/* translators: %1$s: required software name and version, %2$s: current version */
-						esc_html__( '%1$s - Your version: %2$s', 'multibanco-ifthen-software-gateway-for-woocommerce' ),
-						'<strong>PHP 8.0</strong>',
-						sprintf(
-							'<strong style="color:red;">%s</strong>',
-							phpversion()
-						)
-					);
-				}
-				if ( count( $notices ) > 0 ) {
-					if ( ! function_exists( 'get_plugin_data' ) ) {
-						require_once ABSPATH . 'wp-admin/includes/plugin.php'; // Should not be necessary, but we never know...
-					}
-					$plugin_data = get_plugin_data( WC_IFTHENPAY_WEBDADOS_PLUGIN_FILE, false, false );
-					?>
-					<div class="notice notice-error notice-alt">
-						<p>
-							<strong>
-								<?php echo esc_html( $plugin_data['Name'] ); ?>
-							</strong>
-						<p>
-							<?php esc_html_e( 'We are working on implementing the latest and safest technology, so you will soon need at least:', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>
-						</p>
-						<ul>
-							<?php foreach ( $notices as $notice ) { ?>
-								<li>- <?php echo wp_kses_post( $notice ); ?></li>
-							<?php } ?>
-						</ul>
-					</div>
-					<?php
-				}
-			}
+		if (
+			! in_array( $page, array( 'wc-settings', 'wc-status', 'wc-admin', 'wc-reports', 'wc-addons' ), true )
+			&&
+			! in_array( $screen_id, array( 'dashboard', 'plugins', 'edit-shop_order', 'edit-product', 'woocommerce_page_wc-orders' ), true )
+		) {
+			return;
 		}
+		$text = $this->upcoming_requirements_text();
+		if ( '' === $text ) {
+			return;
+		}
+		if ( ! function_exists( 'get_plugin_data' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$plugin_data = get_plugin_data( WC_IFTHENPAY_WEBDADOS_PLUGIN_FILE, false, false );
+		?>
+		<div class="notice notice-warning">
+			<p><strong><?php echo esc_html( $plugin_data['Name'] ); ?></strong></p>
+			<p><?php echo esc_html( $text ); ?></p>
+		</div>
+		<?php
 	}
 
 	/**
