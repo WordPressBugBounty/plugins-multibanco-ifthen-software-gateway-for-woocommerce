@@ -576,7 +576,7 @@ final class WC_IfthenPay_Webdados {
 			}
 			wp_mail(
 				trim( $debug_email ),
-				$gateway_id . ' - ' . $message,
+				$gateway_id . ' - ' . ltrim( $message, '- ' ),
 				$email_message
 			);
 		}
@@ -836,12 +836,14 @@ final class WC_IfthenPay_Webdados {
 		$exp       = $order->get_meta( '_' . $this->mbway_id . '_exp' );
 		if ( ! empty( $mbwaykey ) && ! empty( $id_pedido ) && ! empty( $val ) ) {
 			return array(
-				'mbwaykey'  => $mbwaykey,
-				'id_pedido' => $id_pedido,
-				'phone'     => $phone,
-				'val'       => $val,
-				'time'      => $time,
-				'exp'       => $exp,
+				'mbwaykey'       => $mbwaykey,
+				'id_pedido'      => $id_pedido,
+				'phone'          => $phone,
+				'val'            => $val,
+				'time'           => $time,
+				'exp'            => $exp,
+				// The request that paid the order, which is not always the last one (empty if not paid, or paid with an older version of the plugin)
+				'paid_id_pedido' => $order->get_meta( '_' . $this->mbway_id . '_paid_id_pedido' ),
 			);
 		}
 		return false;
@@ -893,13 +895,15 @@ final class WC_IfthenPay_Webdados {
 		$wd_secret     = $order->get_meta( '_' . $this->creditcard_id . '_wd_secret' );
 		if ( ! empty( $creditcardkey ) && ! empty( $id ) && ! empty( $request_id ) && ! empty( $val ) ) {
 			return array(
-				'creditcardkey' => $creditcardkey,
-				'request_id'    => $request_id,
-				'id'            => $id,
-				'val'           => $val,
-				'time'          => $time,
-				'payment_url'   => $payment_url,
-				'wd_secret'     => $wd_secret,
+				'creditcardkey'   => $creditcardkey,
+				'request_id'      => $request_id,
+				'id'              => $id,
+				'val'             => $val,
+				'time'            => $time,
+				'payment_url'     => $payment_url,
+				'wd_secret'       => $wd_secret,
+				// The payment attempt that paid the order, which is not always the last one (empty if not paid, or paid before 12.3.0)
+				'paid_request_id' => $order->get_meta( '_' . $this->creditcard_id . '_paid_request_id' ),
 			);
 		}
 		return false;
@@ -1609,6 +1613,15 @@ final class WC_IfthenPay_Webdados {
 		$order = wc_get_order( $order_id );
 		$order->update_meta_data( '_' . $this->mbway_id . '_mbwaykey', $order_mbway_details['mbwaykey'] );
 		$order->update_meta_data( '_' . $this->mbway_id . '_id_pedido', $order_mbway_details['id_pedido'] );
+		// Every request of the order, so that a payment of an earlier one is still matched
+		$order->add_meta_data(
+			'_' . $this->mbway_id . '_id_pedido_history',
+			array(
+				'id_pedido' => $order_mbway_details['id_pedido'],
+				'phone'     => $order_mbway_details['phone'],
+			),
+			false
+		);
 		$order->update_meta_data( '_' . $this->mbway_id . '_phone', $order_mbway_details['phone'] );
 		$order->update_meta_data( '_' . $this->mbway_id . '_val', $order_mbway_details['val'] );
 		$order->update_meta_data( '_' . $this->mbway_id . '_time', date_i18n( 'Y-m-d H:i:s' ) );
@@ -2579,6 +2592,7 @@ final class WC_IfthenPay_Webdados {
 					case '_' . $this->multibanco_id . '_ref':
 					case '_' . $this->mbway_id . '_mbwaykey':
 					case '_' . $this->mbway_id . '_id_pedido':
+					case '_' . $this->mbway_id . '_paid_id_pedido':
 					case '_' . $this->payshop_id . '_request_id':
 					case '_' . $this->payshop_id . '_ref':
 					case '_' . $this->payshop_id . '_id':
@@ -2592,6 +2606,18 @@ final class WC_IfthenPay_Webdados {
 						$query['meta_query'][] = array(
 							'key'   => $key,
 							'value' => esc_attr( $value ), // WHY esc_attr?
+						);
+						// Translation for HPOS
+						if ( $clear_key ) {
+							unset( $query[ $key ] );
+						}
+						break;
+					// One of the requests in the MB WAY history, an array serialized with the ID in quotes (no esc_attr, which would encode them)
+					case '_' . $this->mbway_id . '_id_pedido_history':
+						$query['meta_query'][] = array(
+							'key'     => $key,
+							'value'   => '"' . $value . '"',
+							'compare' => 'LIKE',
 						);
 						// Translation for HPOS
 						if ( $clear_key ) {
@@ -3642,13 +3668,15 @@ final class WC_IfthenPay_Webdados {
 		// Only works at method level
 		switch ( $method_id ) {
 			case $this->mbway_id:
-				$order_details  = WC_IfthenPay_Webdados()->get_mbway_order_details( $order->get_id() );
-				$request_id     = trim( $order_details['id_pedido'] );
+				$order_details = WC_IfthenPay_Webdados()->get_mbway_order_details( $order->get_id() );
+				// The request that paid the order, not always the last one
+				$request_id     = trim( '' !== (string) $order_details['paid_id_pedido'] ? $order_details['paid_id_pedido'] : $order_details['id_pedido'] );
 				$backoffice_key = trim( $this->mbway_settings['do_refunds_backoffice_key'] );
 				break;
 			case $this->creditcard_id:
-				$order_details  = WC_IfthenPay_Webdados()->get_creditcard_order_details( $order->get_id() );
-				$request_id     = trim( $order_details['request_id'] );
+				$order_details = WC_IfthenPay_Webdados()->get_creditcard_order_details( $order->get_id() );
+				// The payment attempt that paid the order, not always the last one
+				$request_id     = trim( '' !== (string) $order_details['paid_request_id'] ? $order_details['paid_request_id'] : $order_details['request_id'] );
 				$backoffice_key = trim( $this->creditcard_settings['do_refunds_backoffice_key'] );
 				break;
 			case $this->gateway_ifthen_id:
@@ -3904,9 +3932,52 @@ final class WC_IfthenPay_Webdados {
 				wc_get_order_status_name( $order->get_status() )
 			);
 			$order->add_order_note( $error );
+			// The order number goes in the debug message only, the order note is on the order itself
+			$error .= ' - Order ' . $order->get_id();
 		}
 		// Output
 		return $error;
+	}
+
+	/**
+	 * The orders a callback error is about, to add to the debug message
+	 *
+	 * @param WC_Order[] $orders The orders.
+	 * @return string
+	 */
+	public function callback_helper_orders_text( $orders ) {
+		if ( empty( $orders ) ) {
+			return '';
+		}
+		$ids = array_map(
+			function ( $order ) {
+				return $order->get_id();
+			},
+			$orders
+		);
+		return ' - ' . ( count( $ids ) === 1 ? 'Order ' : 'Orders ' ) . implode( ', ', $ids );
+	}
+
+	/**
+	 * Finds the orders a callback error is about, to add to the debug message
+	 *
+	 * @param string $gateway_id The payment gateway ID.
+	 * @param array  $meta       The order meta to search by, as wc_get_orders() arguments.
+	 * @return string
+	 */
+	public function callback_helper_find_orders_text( $gateway_id, $meta ) {
+		if ( in_array( '', array_map( 'trim', $meta ), true ) ) {
+			// An empty value would match unrelated orders
+			return '';
+		}
+		$args = array_merge(
+			array(
+				'type'  => array( 'shop_order', 'wcdp_payment' ),
+				'limit' => -1,
+			),
+			$meta
+		);
+		return $this->callback_helper_orders_text( $this->wc_get_orders( $args, $gateway_id ) );
 	}
 
 	/**

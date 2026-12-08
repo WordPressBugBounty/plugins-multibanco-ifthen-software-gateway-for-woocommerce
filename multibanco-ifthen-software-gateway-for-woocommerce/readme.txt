@@ -4,7 +4,7 @@ Tags: ifthenpay, ecommerce, portugal, atm, homebanking
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 12.3.0
+Stable tag: 12.4.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -55,7 +55,7 @@ This is the official [ifthenpay](https://ifthenpay.com) plugin, and a contract w
 
 = PRO add-on =
 
-Get the [PRO add-on](https://nakedcatplugins.com/product/multibanco-mbway-credit-card-payshop-ifthenpay-woocommerce-pro-add-on/) and unlock extra features:
+Get the [PRO add-on](https://nakedcatplugins.com/product/multibanco-mbway-credit-card-payshop-ifthenpay-woocommerce-pro-add-on/) to sell more and improve your store’s conversion, with these extra features:
 
 * **Never miss a payment:**
 	* Recover unpaid MB WAY orders (optionally, even if already automatically cancelled by WooCommerce) by converting them to Multibanco and notifying the customer via email;
@@ -123,7 +123,7 @@ Already know our other WooCommerce (premium) plugins?
 
 == Frequently Asked Questions ==
 
-= Can I start receiving payments right away? Show me the money! =
+= Can I start receiving payments right away? =
 
 You have to sign a contract with ifthenpay to activate this service. Go to [ifthenpay.com](https://ifthenpay.com/?lang=en) for more information and to sign up.
 
@@ -265,6 +265,16 @@ You can report any security bugs found in the source code of this plugin through
 Sure. Go to [GlotPress](https://translate.wordpress.org/projects/wp-plugins/multibanco-ifthen-software-gateway-for-woocommerce) and help us out.
 
 == Changelog ==
+
+= 12.4.0 - 2026-12-07 =
+* [NEW] MB WAY: when a customer approves two payment requests for the same order, the order gets a note saying the customer was charged twice and must be refunded, with the amount, request ID and phone number, and the debug email is sent once. A payment for a cancelled order gets the same kind of note
+* [TWEAK] MB WAY: when the customer goes back to pay an order whose payment request can still be approved, the pay for order page shows when it was sent, to which number (partly hidden) and until when it can be approved, and asks them to approve only one request
+* [TWEAK] MB WAY: a repeated notification of a payment already received no longer sends a debug email
+* [TWEAK] The debug emails now include the order number whenever the order is known: when a customer returns from the Credit card or ifthenpay Gateway payment page with an error, when a payment arrives for an order that is no longer pending, and when a notification cannot be processed
+* [TWEAK] MB WAY: a payment notification that cannot be processed now sends one debug email instead of up to three
+* [FIX] MB WAY and Credit card: when the customer paid an earlier payment request of the order, refunds are now requested for that payment instead of the last request
+* [FIX] MB WAY: the refund notification from ifthenpay is now matched to the order when the order was paid by an earlier payment request
+* [DEV] Tested up to WordPress 7.2-RC3-65782 and WooCommerce 11.4.0-beta.1
 
 = 12.3.0 - 2026-12-03 =
 * [NEW] Credit card: a payment received for an order that was already paid (with another card attempt or another payment method), cancelled, or failed now adds a note to the order saying the customer must be refunded, and is sent to the debug email if one is set
