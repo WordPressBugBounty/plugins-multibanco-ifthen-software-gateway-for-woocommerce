@@ -4,7 +4,7 @@ Tags: ifthenpay, ecommerce, portugal, atm, homebanking
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 12.4.0
+Stable tag: 12.5.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -105,7 +105,7 @@ Already know our other WooCommerce (premium) plugins?
 * [Feed KuantoKusta for WooCommerce](https://nakedcatplugins.com/product/feed-kuantokusta-for-woocommerce-pro/) - Publish your products on KuantoKusta with this easy to use feed generator
 * [Simple Checkout Fields Manager for WooCommerce](https://nakedcatplugins.com/product/simple-custom-fields-for-woocommerce-blocks-checkout/) - Add custom fields and manage (rename, reorder, remove, make required or optional) core fields on the WooCommerce block-based and classic checkouts
 * [Simple WooCommerce Order Approval](https://nakedcatplugins.com/product/simple-woocommerce-order-approval/) - The hassle-free solution for WooCommerce order approval before payment
-* [Shop as Client for WooCommerce](https://nakedcatplugins.com/product/shop-as-client-for-woocommerce-pro-add-on/) - Quickly create orders on behalf of your customers
+* [Shop as Customer for WooCommerce](https://nakedcatplugins.com/product/shop-as-client-for-woocommerce-pro-add-on/) - Quickly create orders on behalf of your customers
 * [Taxonomy/Term and Role based Discounts for WooCommerce](https://nakedcatplugins.com/product/taxonomy-term-and-role-based-discounts-for-woocommerce-pro-add-on/) - Easily create bulk discount rules for products based on any taxonomy terms (built-in or custom)
 * [DPD / Geopost Pickup and Lockers network for WooCommerce](https://nakedcatplugins.com/product/dpd-seur-geopost-pickup-and-lockers-network-for-woocommerce/) - Deliver your WooCommerce orders on the DPD, Chronopost, BRT, SEUR and PostNord Pickup network of Parcelshops and Lockers in 25 European countries
 
@@ -265,6 +265,13 @@ You can report any security bugs found in the source code of this plugin through
 Sure. Go to [GlotPress](https://translate.wordpress.org/projects/wp-plugins/multibanco-ifthen-software-gateway-for-woocommerce) and help us out.
 
 == Changelog ==
+
+= 12.5.0 - 2026-12-10 =
+* [NEW] Multibanco: when a customer pays an order that was already paid, by paying the same reference twice or an earlier reference after a new one was issued, the order gets a note saying the customer paid twice and may need to be refunded, with the amount, reference and payment date, and the debug email is sent once. A payment for a cancelled order gets the same kind of note
+* [TWEAK] MB WAY and Credit card: the order notes about a customer who may have paid twice, or paid an order that is no longer pending, now say the customer may need to be refunded, leaving that decision to the shop
+* [FIX] Multibanco: when the customer goes back to pay an order whose reference has expired, a new reference is now issued instead of showing the expired one
+* [FIX] Multibanco: a payment of an earlier reference of the order, replaced by a new one because the order value changed or on the customer's request, now sets the order as paid instead of being reported as not found
+* [DEV] Tested up to WordPress 7.2-RC3-65782 and WooCommerce 11.4.0-beta.1
 
 = 12.4.0 - 2026-12-07 =
 * [NEW] MB WAY: when a customer approves two payment requests for the same order, the order gets a note saying the customer was charged twice and must be refunded, with the amount, request ID and phone number, and the debug email is sent once. A payment for a cancelled order gets the same kind of note
