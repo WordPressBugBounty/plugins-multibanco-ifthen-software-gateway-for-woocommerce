@@ -4,7 +4,7 @@ Tags: ifthenpay, ecommerce, portugal, atm, homebanking
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 12.5.0
+Stable tag: 12.6.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -131,6 +131,10 @@ You have to sign a contract with ifthenpay to activate this service. Go to [ifth
 
 ifthenpay only provides this service to registered businesses and equivalents (such as tax-registered freelancers).
 You should [contact ifthenpay](https://ifthenpay.com/#contactos) if you need additional details on this matter.
+
+= Does this plugin work with AI shopping agents (agentic shopping)? =
+
+Yes. On the order received, view order and pay for order pages, AI agents in the shopper’s browser that support WebMCP, such as the one in the ChatGPT app, can read the Multibanco, MB WAY and Payshop payment instructions and check whether the order was paid, so they can tell the shopper how to pay and when the payment arrives. The agent only sees what the page already shows to the shopper, and it can never pay or start a payment. Developers can turn this off with the `ifthen_webmcp_enabled` filter.
 
 = The generated Multibanco reference does not contain the order number. How do I know which order was paid? =
 
@@ -265,6 +269,16 @@ You can report any security bugs found in the source code of this plugin through
 Sure. Go to [GlotPress](https://translate.wordpress.org/projects/wp-plugins/multibanco-ifthen-software-gateway-for-woocommerce) and help us out.
 
 == Changelog ==
+
+= 12.6.1 - 2026-12-23 =
+* [NEW] Agentic shopping: AI agents in the shopper’s browser (WebMCP), such as the one in the ChatGPT app, can read the Multibanco, MB WAY and Payshop payment instructions and check whether the order was paid, on the order received, view order and pay for order pages
+* [TWEAK] Accessibility: Screen readers now read each payment method’s name once at checkout, instead of the icon’s file name on the block checkout or the name twice on the classic one
+* [TWEAK] The payment instructions, the MB WAY phone number field and the order screen tools now load their styles and scripts as files instead of printing them into the page, which works better with caching, optimization plugins and strict security policies
+* [FIX] Security: Credit card payments and the customer’s return from the payment page are now checked more strictly before the order status is changed (reported by Yubin Jang through Patchstack)
+* [DEV] Tested up to WordPress 7.3-alpha-66092 and WooCommerce 11.4.1
+
+= 12.6.0 - 2026-12-23 =
+* Replaced by 12.6.1
 
 = 12.5.0 - 2026-12-10 =
 * [NEW] Multibanco: when a customer pays an order that was already paid, by paying the same reference twice or an earlier reference after a new one was issued, the order gets a note saying the customer paid twice and may need to be refunded, with the amount, reference and payment date, and the debug email is sent once. A payment for a cancelled order gets the same kind of note

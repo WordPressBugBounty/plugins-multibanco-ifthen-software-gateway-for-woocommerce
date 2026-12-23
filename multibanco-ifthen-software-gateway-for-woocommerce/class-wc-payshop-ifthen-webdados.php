@@ -626,12 +626,7 @@ if ( ! class_exists( 'WC_Payshop_IfThen_Webdados' ) ) {
 								?>
 							</strong>
 						</p>
-						<style type="text/css">
-							#mainform .submit,
-							.wp-core-ui .button-primary.woocommerce-save-button {
-								display: none;
-							}
-						</style>
+						<span class="ifthenpay-hide-save-button" hidden></span>
 						<?php
 					}
 					?>
@@ -670,8 +665,7 @@ if ( ! class_exists( 'WC_Payshop_IfThen_Webdados' ) ) {
 		 * Icon HTML
 		 */
 		public function get_icon() {
-			$alt       = ( WC_IfthenPay_Webdados()->wpml_active ? icl_t( $this->id, $this->id . '_title', $this->title ) : $this->title );
-			$icon_html = '<img src="' . esc_attr( WC_IfthenPay_Webdados()->payshop_icon ) . '" alt="' . esc_attr( $alt ) . '" width="28" height="24"/>';
+			$icon_html = '<img src="' . esc_url( WC_IfthenPay_Webdados()->payshop_icon ) . '" alt="" width="28" height="24"/>';
 			return apply_filters( 'woocommerce_gateway_icon', $icon_html, $this->id );
 		}
 
@@ -708,52 +702,9 @@ if ( ! class_exists( 'WC_Payshop_IfThen_Webdados' ) ) {
 		 * Thank you page instructions table CSS
 		 */
 		private function thankyou_instructions_table_html_css() {
-			ob_start();
-			?>
-			<style type="text/css">
-				table.<?php echo esc_html( $this->id ); ?>_table {
-					width: auto !important;
-					margin: auto;
-					margin-top: 2em;
-					margin-bottom: 2em;
-					max-width: 325px !important;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td,
-				table.<?php echo esc_html( $this->id ); ?>_table th {
-					background-color: #FFFFFF;
-					color: #000000;
-					padding: 10px;
-					vertical-align: middle;
-					white-space: nowrap;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td.mb_value {
-					text-align: right;
-				}
-				@media only screen and (max-width: 450px)  {
-					table.<?php echo esc_html( $this->id ); ?>_table td,
-					table.<?php echo esc_html( $this->id ); ?>_table th {
-						white-space: normal;
-					}
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table th {
-					text-align: center;
-					font-weight: bold;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table th img {
-					margin: auto;
-					margin-top: 10px;
-					max-height: 48px;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td.barcode_img {
-					text-align: center;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td.extra_instructions {
-					font-size: small;
-					white-space: normal;
-				}
-			</style>
-			<?php
-			return ob_get_clean();
+			// The styles are in assets/thankyou.css, loaded wherever the table is shown (in the footer if the page did not load them already)
+			WC_IfthenPay_Webdados()->enqueue_thankyou_css();
+			return '';
 		}
 
 		/**
@@ -771,7 +722,7 @@ if ( ! class_exists( 'WC_Payshop_IfThen_Webdados' ) ) {
 			ob_start();
 			echo $this->thankyou_instructions_table_html_css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			?>
-			<table class="<?php echo esc_attr( $this->id ); ?>_table" cellpadding="0" cellspacing="0">
+			<table class="<?php echo esc_attr( $this->id ); ?>_table" cellpadding="0" cellspacing="0" data-ifthenpay-method="payshop" data-ifthenpay-order="<?php echo esc_attr( $order_id ); ?>">
 				<tr>
 					<th colspan="2">
 						<?php esc_html_e( 'Payment instructions', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>
@@ -779,18 +730,18 @@ if ( ! class_exists( 'WC_Payshop_IfThen_Webdados' ) ) {
 						<img src="<?php echo esc_url( WC_IfthenPay_Webdados()->payshop_banner ); ?>" alt="<?php echo esc_attr( $alt ); ?>" title="<?php echo esc_attr( $alt ); ?>"/>
 					</th>
 				</tr>
-				<tr>
+				<tr data-ifthenpay-field="reference" data-value="<?php echo esc_attr( $payshop_order_details['ref'] ); ?>">
 					<td><?php esc_html_e( 'Reference', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 					<td class="mb_value"><?php echo esc_html( WC_IfthenPay_Webdados()->format_payshop_ref( $payshop_order_details['ref'] ) ); ?></td>
 				</tr>
-				<tr>
+				<tr data-ifthenpay-field="amount" data-value="<?php echo esc_attr( number_format( (float) $payshop_order_details['val'], 2, '.', '' ) ); ?>" data-currency="EUR">
 					<td><?php esc_html_e( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 					<td class="mb_value"><?php echo wc_price( $payshop_order_details['val'], array( 'currency' => 'EUR' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
 				</tr>
 				<?php
 				if ( isset( $payshop_order_details['exp'] ) && trim( $payshop_order_details['exp'] ) !== '' ) {
 					?>
-					<tr>
+					<tr data-ifthenpay-field="expires_at" data-value="<?php echo esc_attr( WC_IfthenPay_WebMCP::iso_date( $payshop_order_details['exp'] ) ); ?>">
 						<td><?php esc_html_e( 'Expiration', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 						<td class="mb_value"><?php echo wp_kses_post( WC_IfthenPay_Webdados()->payshop_format_expiration( $payshop_order_details['exp'], $order_id ) ); ?></td>
 					</tr>

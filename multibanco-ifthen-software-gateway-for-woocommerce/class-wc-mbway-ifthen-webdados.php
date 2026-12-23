@@ -120,6 +120,7 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 					add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'register_wpml_strings' ) );
 				}
 				add_action( 'woocommerce_thankyou_' . $this->id, array( $this, 'thankyou' ) );
+				add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_assets' ) );
 				add_action( 'woocommerce_order_details_after_order_table', array( $this, 'order_details_after_order_table' ), 9 );
 				add_filter( 'woocommerce_available_payment_gateways', array( $this, 'disable_if_settings_missing' ) );
 				add_filter( 'woocommerce_available_payment_gateways', array( $this, 'disable_if_currency_not_euro' ) );
@@ -649,12 +650,7 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 								?>
 							</strong>
 						</p>
-						<style type="text/css">
-							#mainform .submit,
-							.wp-core-ui .button-primary.woocommerce-save-button {
-								display: none;
-							}
-						</style>
+						<span class="ifthenpay-hide-save-button" hidden></span>
 						<?php
 					}
 					?>
@@ -693,8 +689,7 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 		 * Icon HTML
 		 */
 		public function get_icon() {
-			$alt       = ( WC_IfthenPay_Webdados()->wpml_active ? icl_t( $this->id, $this->id . '_title', $this->title ) : $this->title );
-			$icon_html = '<img src="' . esc_url( WC_IfthenPay_Webdados()->mbway_icon ) . '" alt="' . esc_attr( $alt ) . '" width="28" height="24"/>';
+			$icon_html = '<img src="' . esc_url( WC_IfthenPay_Webdados()->mbway_icon ) . '" alt="" width="28" height="24"/>';
 			return apply_filters( 'woocommerce_gateway_icon', $icon_html, $this->id );
 		}
 
@@ -771,65 +766,9 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 		 * Thank you page instructions table CSS
 		 */
 		private function thankyou_instructions_table_html_css() {
-			ob_start();
-			?>
-			<style type="text/css">
-				table.<?php echo esc_html( $this->id ); ?>_table {
-					width: auto !important;
-					margin: auto;
-					margin-top: 2em;
-					margin-bottom: 2em;
-					max-width: 325px !important;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td,
-				table.<?php echo esc_html( $this->id ); ?>_table th {
-					background-color: #FFFFFF;
-					color: #000000;
-					padding: 10px;
-					vertical-align: middle;
-					white-space: nowrap;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td.mb_value {
-					text-align: right;
-				}
-				@media only screen and (max-width: 450px)  {
-					table.<?php echo esc_html( $this->id ); ?>_table td,
-					table.<?php echo esc_html( $this->id ); ?>_table th {
-						white-space: normal;
-					}
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table th {
-					text-align: center;
-					font-weight: bold;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table th img {
-					margin: auto;
-					margin-top: 10px;
-					max-height: 48px;
-				}
-				.<?php echo esc_html( $this->id ); ?>_text_small {
-					font-size: small;
-				}
-				p.<?php echo esc_html( $this->id ); ?>_pay_another_method {
-					text-align: center;
-					margin-top: 0px;
-					margin-bottom: 3em;
-				}
-				p#<?php echo esc_html( $this->id ); ?>_counter {
-					text-align: center;
-					font-size: 1.25em;
-					margin: 2em;
-				}
-				p#<?php echo esc_html( $this->id ); ?>_counter #<?php echo esc_html( WC_IfthenPay_Webdados()->mbway_id ); ?>_counter_time {
-					font-weight: bold;
-				}
-				table.<?php echo esc_html( $this->id ); ?>_table td.extra_instructions {
-					font-size: small;
-					white-space: normal;
-				}
-			</style>
-			<?php
-			return ob_get_clean();
+			// The styles are in assets/thankyou.css, loaded wherever the table is shown (in the footer if the page did not load them already)
+			WC_IfthenPay_Webdados()->enqueue_thankyou_css();
+			return '';
 		}
 
 		/**
@@ -848,7 +787,7 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 			ob_start();
 			echo $this->thankyou_instructions_table_html_css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			?>
-			<table class="<?php echo esc_attr( $this->id ); ?>_table" cellpadding="0" cellspacing="0">
+			<table class="<?php echo esc_attr( $this->id ); ?>_table" cellpadding="0" cellspacing="0" data-ifthenpay-method="mbway" data-ifthenpay-order="<?php echo esc_attr( $order_id ); ?>">
 				<tr>
 					<th colspan="2">
 						<?php esc_html_e( 'Payment instructions', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>
@@ -860,14 +799,14 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 					<td><?php esc_html_e( 'Information', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 					<td class="mb_value"><?php echo esc_html( apply_filters( 'mbway_ifthen_webservice_desc', get_bloginfo( 'name' ) . ' #' . $order->get_order_number(), $order_id ) ); ?></td>
 				</tr>
-				<tr>
+				<tr data-ifthenpay-field="amount" data-value="<?php echo esc_attr( number_format( (float) $mbway_order_details['val'], 2, '.', '' ) ); ?>" data-currency="EUR">
 					<td><?php esc_html_e( 'Amount', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 					<td class="mb_value"><?php echo wc_price( $mbway_order_details['val'], array( 'currency' => 'EUR' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
 				</tr>
 				<?php
 				if ( isset( $mbway_order_details['exp'] ) && trim( $mbway_order_details['exp'] ) !== '' ) {
 					?>
-					<tr>
+					<tr data-ifthenpay-field="approve_until" data-value="<?php echo esc_attr( WC_IfthenPay_WebMCP::iso_date( $mbway_order_details['exp'] ) ); ?>">
 						<td><?php esc_html_e( 'Expiration', 'multibanco-ifthen-software-gateway-for-woocommerce' ); ?>:</td>
 						<td class="mb_value"><?php echo wp_kses_post( WC_IfthenPay_Webdados()->mbway_format_expiration( $mbway_order_details['exp'], $order_id ) ); ?></td>
 					</tr>
@@ -1287,53 +1226,36 @@ if ( ! class_exists( 'WC_MBWAY_IfThen_Webdados' ) ) {
 				<?php } ?>
 				<?php do_action( 'mbway_ifthen_checkout_after_phone_number' ); ?>
 			</div>
-			<script type="text/javascript">
-				jQuery( document ).ready( function( $ ) {
-					if ( typeof $.fn.selectWoo === 'function' ) {
-						$( '#<?php echo esc_js( $this->id ); ?>_country_code' ).selectWoo().trigger( 'change' ).prop( 'required', true );
-					}
-				} );
-			</script>
-			<style type="text/css">
-				#<?php echo esc_attr( $this->id ); ?>_phone_field {
-					container-type: inline-size;
-					container-name: phone-field;
-					display: block !important;
-					margin-top: 1em;
-				}
-				#<?php echo esc_html( $this->id ); ?>_phone {
-					display: inline-block !important;
-					width: 100%;
-				}
-				#<?php echo esc_html( $this->id ); ?>_phone_field_container {
-					display: flex;
-					flex-wrap: nowrap;
-					gap: 0.75em;
-					align-items: center;
-					margin-top: 0.5em;
-					clear: both;
-				}
-				#<?php echo esc_html( $this->id ); ?>_phone_field_container_country_code {
-					display: inline-block;
-					width: 50%;
-				}
-				#<?php echo esc_html( $this->id ); ?>_phone_field_container_country_code .select2-container {
-					width: 100% !important;
-				}
-				#<?php echo esc_html( $this->id ); ?>_phone_field_container #<?php echo esc_html( $this->id ); ?>_phone {
-					width: 50%;
-				}
-				@container phone-field ( max-width: <?php echo esc_html( apply_filters( 'mbway_ifthen_checkout_phone_field_max_width_break_fields', '400px' ) ); ?> ) {
-					#<?php echo esc_html( $this->id ); ?>_phone_field_container {
-						flex-direction: column;
-					}
-					#<?php echo esc_html( $this->id ); ?>_phone_field_container #<?php echo esc_html( $this->id ); ?>_phone_field_container_country_code,
-					#<?php echo esc_html( $this->id ); ?>_phone_field_container #<?php echo esc_html( $this->id ); ?>_phone {
-						width: 100%;
-					}
-				}
-			</style>
 			<?php
+		}
+
+		/**
+		 * The phone number field styles and script, on the classic checkout and the pay for order page
+		 *
+		 * Loaded with the page, as the classic checkout prints the payment fields later, through AJAX.
+		 */
+		public function enqueue_checkout_assets() {
+			if ( 'yes' !== $this->enabled || ! is_checkout() || is_order_received_page() ) {
+				return;
+			}
+			wp_enqueue_style( 'ifthenpay-mbway-checkout', plugins_url( 'assets/mbway-checkout.css', WC_IFTHENPAY_WEBDADOS_PLUGIN_FILE ), array(), WC_IFTHENPAY_WEBDADOS_VERSION );
+			$break = (string) apply_filters( 'mbway_ifthen_checkout_phone_field_max_width_break_fields', '400px' );
+			if ( '400px' !== $break && preg_match( '/^[0-9.]+(px|em|rem)$/', $break ) ) {
+				wp_add_inline_style(
+					'ifthenpay-mbway-checkout',
+					'@container phone-field ( max-width: ' . $break . ' ) { #' . $this->id . '_phone_field_container { flex-direction: column; } #' . $this->id . '_phone_field_container #' . $this->id . '_phone_field_container_country_code, #' . $this->id . '_phone_field_container #' . $this->id . '_phone { width: 100%; } }'
+				);
+			}
+			wp_enqueue_script(
+				'ifthenpay-mbway-checkout',
+				plugins_url( 'assets/mbway-checkout.js', WC_IFTHENPAY_WEBDADOS_PLUGIN_FILE ),
+				array( 'jquery' ),
+				WC_IFTHENPAY_WEBDADOS_VERSION,
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				)
+			);
 		}
 
 		/**
