@@ -4,7 +4,7 @@ Tags: ifthenpay, ecommerce, portugal, atm, homebanking
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 12.6.1
+Stable tag: 12.6.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -231,6 +231,15 @@ You can use the `multibanco_ifthen_email_instructions_pending_send`, `mbway_ifth
 For Credit card and the ifthenpay Gateway, use the `creditcard_ifthen_email_instructions_pending_send` and/or `gateway_ifthen_email_instructions_pending_send` filter: return false and the link to pay the order won’t be included in the emails of unpaid orders.
 You can use the `multibanco_ifthen_email_instructions_payment_received_send`, `mbway_ifthen_email_instructions_payment_received_send`, `payshop_ifthen_email_instructions_payment_received_send`, `creditcard_ifthen_email_instructions_payment_received_send`, and/or `gateway_ifthen_email_instructions_payment_received_send` filter: return false and the payment received message won’t be included in the “Processing” or “Completed” email.
 
+= I changed my store’s domain. Do I need to do anything? =
+
+Yes. ifthenpay keeps notifying the old domain of your payments until you activate the “Callback” again, so paid orders may not be updated on your store.
+
+* Multibanco, MB WAY, Credit card, and Payshop: go to the settings screen of each payment method and ask for the “Callback” activation again.
+* Apple Pay, Google Pay, and PIX: go to the “ifthenpay Gateway” settings screen, remove the selected account of each method, and save. Then select the same accounts again and save. With the PRO add-on, you only need to use the “Re-activate callback” option.
+
+Do not do this on a staging or test copy of your store, because ifthenpay would then notify the copy instead of your real store.
+
 = ifthenpay says my callback URL is returning a 404 error. Is there a solution? =
 
 You probably have weird permalink settings (or permalinks not set at all) in your WordPress install.
@@ -269,6 +278,11 @@ You can report any security bugs found in the source code of this plugin through
 Sure. Go to [GlotPress](https://translate.wordpress.org/projects/wp-plugins/multibanco-ifthen-software-gateway-for-woocommerce) and help us out.
 
 == Changelog ==
+
+= 12.6.2 - 2026-12-30 =
+* [FIX] The email alert for a failed refund is now sent to the “Debug to email” address of the payment method
+* [FIX] Security: Less sensitive data is now written to the payment methods’ debug logs and emails
+* [DEV] Tested up to WordPress 7.3-alpha-66092 and WooCommerce 11.4.1
 
 = 12.6.1 - 2026-12-23 =
 * [NEW] Agentic shopping: AI agents in the shopper’s browser (WebMCP), such as the one in the ChatGPT app, can read the Multibanco, MB WAY and Payshop payment instructions and check whether the order was paid, on the order received, view order and pay for order pages
